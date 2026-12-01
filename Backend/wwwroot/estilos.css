@@ -1,3 +1,26 @@
+
+.encabezado-pantalla {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.encabezado-pantalla h1 {
+    margin: 0;
+}
+
+.logo-pantalla {
+    display: block;
+    width: 160px;
+    max-width: 100%;
+    height: auto;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.5rem;
+    background: var(--nav, #4b2048);
+}
+
 :root {
     --fondo: #f1f5f9;
     --superficie: #ffffff;
@@ -6,6 +29,7 @@
     --acento: #e3ace4;
     --borde: #d8e2ec;
 }
+
 
 * {
     box-sizing: border-box;
@@ -60,9 +84,6 @@ main {
     background: var(--superficie);
 }
 
-h1 {
-    margin: 0 0 1rem;
-}
 
 .tabla-contenedor {
     overflow-x: auto;

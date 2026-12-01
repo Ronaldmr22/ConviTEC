@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ConviTEC | Estadísticas de ventas</title>
-    <link rel="stylesheet" href="/estilos.css">
+    <link rel="stylesheet" href="/estilos.css?v=2">
     <script src="/sede.js" defer></script>
     <script src="/estadisticas-ventas.js" defer></script>
 </head>
@@ -27,7 +27,12 @@
     </header>
 
     <main class="panel">
-        <h1>Estadísticas de ventas</h1>
+        <div class="encabezado-pantalla">
+            <h1>Estadísticas de venta</h1>
+            <img class="logo-pantalla"
+                src="/logo-convitec.png"
+                alt="ConviTEC, computadoras y periféricos">
+        </div>
         <p id="estado-estadisticas" role="status">Cargando estadísticas…</p>
 
         <section id="resumen-ventas" hidden>

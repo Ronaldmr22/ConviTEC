@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ConviTEC | Historial de ventas</title>
-    <link rel="stylesheet" href="/estilos.css">
+    <link rel="stylesheet" href="/estilos.css?v=2">
     <script src="/historial-ventas.js" defer></script>
     <script src="/sede.js" defer></script>
 </head>
@@ -26,7 +26,12 @@
     </header>
 
     <main class="panel">
-        <h1>Historial de ventas</h1>
+        <div class="encabezado-pantalla">
+            <h1>Historial de ventas</h1>
+            <img class="logo-pantalla"
+                src="/logo-convitec.png"
+                alt="ConviTEC, computadoras y periféricos">
+        </div>
         <p id="estado-ventas" role="status">Cargando historial…</p>
 
         <div class="tabla-contenedor">
