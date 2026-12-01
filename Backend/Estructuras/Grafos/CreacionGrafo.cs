@@ -2,16 +2,6 @@ namespace GrafoConMatriz
 {
     public class AlgoritmosGrafo
     {
-        static void Main(string[] args)
-        {
-            Grafo convitec = CrearGrafo();
-
-            convitec.MostrarMatriz();
-
-            int[,] resultado = Djikstra(convitec, 2);
-            MostrarTabla(resultado);
-        }
-
         public static Grafo CrearGrafo()
         {
             Grafo convitec = new Grafo(13);

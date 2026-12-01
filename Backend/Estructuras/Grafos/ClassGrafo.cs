@@ -23,19 +23,9 @@ namespace GrafoConMatriz
             {
                 return MatrizAdyacencia[fila, columna];
             }
-            public void MostrarMatriz()
-            {
-                for (int i = 0; i < nodos; i++)
-                {
-                    for (int j = 0; j < nodos; j++)
-                    {
-                        Console.Write(MatrizAdyacencia[i, j] + " ");
-                    }
-                    Console.WriteLine();
-                Console.WriteLine("------");
-            }
+            
             }
         }
 
-    }
+    
 
