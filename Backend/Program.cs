@@ -73,7 +73,21 @@ builder.Services.AddSingleton<ServicioSincronizacion>();
 builder.Services.AddSingleton<GestorReservasLocales>();
 builder.Services.AddSingleton<CoordinadorReservas>();
 builder.Services.AddSingleton<ServicioPedidos>();
-builder.Services.AddSingleton<IRepositorioPedidos, RepositorioPedidosJson>();
+
+
+builder.Services.AddSingleton<ServicioDistribucion>(sp =>
+{
+    IPlanificadorRutas planificador = sp.GetRequiredService<IPlanificadorRutas>();
+
+    IRepositorioPedidos repositorio = sp.GetRequiredService<IRepositorioPedidos>();
+
+    ServicioPedidos servicioPedidos = sp.GetRequiredService<ServicioPedidos>();
+
+    ConfiguracionSede sede = sp.GetRequiredService<ConfiguracionSede>();
+
+    return new ServicioDistribucion(planificador, repositorio, servicioPedidos, sede.GetCodigo() );
+});
+
 
 // Temporal hasta que esté el planificador con Dijkstra (Persona 2)
 builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasTemporal>();
