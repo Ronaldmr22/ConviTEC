@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ConviTEC | Historial de pedidos</title>
-    <link rel="stylesheet" href="/estilos.css?v=2">
+    <link rel="stylesheet" href="/estilos.css?v=3">
     <script src="/sede.js" defer></script>
+    <script src="/historial-pedidos.js" defer></script>
 </head>
 <body>
     <header class="barra">
@@ -49,6 +50,7 @@
                         <td colspan="6">Sin datos para mostrar.</td>
                     </tr>
                 </tbody>
+                </tbody>
             </table>
         </div>
 
@@ -74,5 +76,9 @@
             </div>
         </section>
     </main>
+
+    <template id="plantilla-estado-pedido">
+        <span class="estado-pedido"></span>
+    </template>
 </body>
 </html>
