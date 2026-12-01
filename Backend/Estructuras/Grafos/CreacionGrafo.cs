@@ -21,10 +21,9 @@ namespace GrafoConMatriz
             convitec.AdicionarArista(9, 8, 90);
             convitec.AdicionarArista(5, 6, 35);
 
-            
-        
-
         }
+
+
         public static bool ExisteRuta(int origen, int destino)
         {
             if (origen <0 || destino >= 13 || destino <0 || origen >= 13) {
@@ -45,7 +44,7 @@ namespace GrafoConMatriz
 
             return true;
         }
-        public static void Djikstra(Grafo grafo , int nodoInicial)
+        public static int[,] Dijkstra(Grafo grafo , int nodoInicial)
         {
             int[,] tabla = new int[13,3];
             int actual = 0;
@@ -90,19 +89,80 @@ namespace GrafoConMatriz
 
 
             } while (actual != -1);
-            MostrarTabla(tabla);
+            return tabla;
 
         }
-        public static void MostrarTabla(int[,] pTabla)
+        public class ResultadoRuta
         {
-            int n = 0;
+            public int[] Camino;      // nodos del recorrido, de origen a destino
+            public int Tiempo;        // tiempo mínimo total
+            public bool Existe;       // false si no hay ruta
 
-            for (n = 0; n < pTabla.GetLength(0); n++)
+            public ResultadoRuta()
             {
-                Console.WriteLine("{0}-> {1}\t{2}\t{3}", n, pTabla[n, 0], pTabla[n, 1], pTabla[n, 2]);
+                Camino = new int[0];
+                Tiempo = 0;
+                Existe = false;
+            }
+        }
+        public static ResultadoRuta CalcularRuta(Grafo grafo, int origen, int destino)
+        {
+         
+
+            ResultadoRuta resultado = new ResultadoRuta();
+
+            if (origen < 0 || origen >= 13 || destino < 0 || destino >= 13)
+            {
+                
+                return resultado;
             }
 
-            Console.WriteLine("------");
+      
+            int[,] tabla = Dijkstra(grafo, origen);
+
+    
+          
+            if (tabla[destino, 1] == int.MaxValue)
+            {   
+                return resultado;
+            }
+
+          
+
+
+            int cantidad = 1;
+            int nodo = destino;
+
+            while (nodo != origen)
+            {
+                int anterior = tabla[nodo, 2];
+
+                nodo = anterior;
+                cantidad++;
+
+            }
+
+
+            // 2) Llenar el arreglo desde el final hacia el inicio
+  
+            int[] camino = new int[cantidad];
+            nodo = destino;
+            for (int i = cantidad - 1; i >= 0; i--)
+            {
+                camino[i] = nodo;
+
+                nodo = tabla[nodo, 2];
+            }
+
+
+
+            resultado.Camino = camino;
+            resultado.Tiempo = tabla[destino, 1];
+            resultado.Existe = true;
+
+            return resultado;
         }
+
     }
 }
+// me dice que no encuentra el metodo Dijkstra en el contexto actual
