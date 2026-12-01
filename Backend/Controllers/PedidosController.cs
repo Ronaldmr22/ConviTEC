@@ -160,8 +160,13 @@ public class PedidosController : ControllerBase
         for (var nodo = cola.GetHead(); nodo is not null; nodo = nodo.GetNext())
         {
             var pedido = (Pedido)nodo.GetData();
-            object[] productos = [];
 
+            if (pedido.GetEstado() != EstadoPedido.Confirmado)
+            {
+                continue;
+            }
+
+            object[] productos = [];
             pedido.GetLineas().Recorrer(datoLinea =>
             {
                 var linea = (LineaPedido)datoLinea;
