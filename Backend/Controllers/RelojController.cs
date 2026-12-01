@@ -18,37 +18,14 @@ namespace Backend.Controllers
         [HttpGet]
         public IActionResult ObtenerEstado()
         {
-            return Ok(new
-            {
-                fechaHora = reloj.ObtenerFechaHora(),
-                pausado = reloj.EstaPausado(),
-                minutosPorSegundo = 10
-            });
-        }
-
-        [HttpPost("pausar")]
-        public IActionResult Pausar()
-        {
-            reloj.Pausar();
+            DateTime fechaHora = reloj.ObtenerFechaHora();
 
             return Ok(new
             {
-                mensaje = "Reloj pausado correctamente",
-                fechaHora = reloj.ObtenerFechaHora(),
-                pausado = reloj.EstaPausado()
-            });
-        }
-
-        [HttpPost("reanudar")]
-        public IActionResult Reanudar()
-        {
-            reloj.Reanudar();
-
-            return Ok(new
-            {
-                mensaje = "Reloj reanudado correctamente",
-                fechaHora = reloj.ObtenerFechaHora(),
-                pausado = reloj.EstaPausado()
+                fechaHora = fechaHora,
+                hora = fechaHora.ToString("HH:mm:ss"),
+                minutosPorSegundo = reloj.ObtenerVelocidad(),
+                pausado = false
             });
         }
     }

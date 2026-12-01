@@ -1,68 +1,66 @@
 using System;
+using System.Globalization;
+using Microsoft.Extensions.Configuration;
 
 namespace Backend.Servicios
 {
     public class RelojSimulado
     {
-        private readonly object bloqueo = new object();
-        private DateTime fechaHoraVirtual;
-        private bool pausado = false;
-        private const int MinutosPorSegundo = 10;
+        private readonly DateTimeOffset inicioReal;
+        private readonly DateTime inicioVirtual;
+        private readonly int minutosPorSegundo;
 
-        public RelojSimulado()
+        public RelojSimulado(IConfiguration configuracion)
         {
-            fechaHoraVirtual = new DateTime(2026, 12, 1, 10, 0, 0);
+            string fechaReal = configuracion[
+                "RelojSimulado:InicioReal"]
+                ?? throw new Exception(
+                    "No se configuró InicioReal.");
+
+            string fechaVirtual = configuracion[
+                "RelojSimulado:InicioVirtual"]
+                ?? throw new Exception(
+                    "No se configuró InicioVirtual.");
+
+            inicioReal = DateTimeOffset.Parse(
+                fechaReal,
+                CultureInfo.InvariantCulture);
+
+            inicioVirtual = DateTime.Parse(
+                fechaVirtual,
+                CultureInfo.InvariantCulture);
+
+            minutosPorSegundo = configuracion.GetValue<int>(
+                "RelojSimulado:MinutosPorSegundo");
+
+            if (minutosPorSegundo <= 0)
+            {
+                throw new Exception(
+                    "MinutosPorSegundo debe ser mayor que cero.");
+            }
         }
 
         public DateTime ObtenerFechaHora()
         {
-            lock (bloqueo)
+            TimeSpan tiempoTranscurrido =
+                DateTimeOffset.UtcNow - inicioReal;
+
+            if (tiempoTranscurrido.TotalSeconds < 0)
             {
-                return fechaHoraVirtual;
+                return inicioVirtual;
             }
+
+            double minutosSimulados =
+                tiempoTranscurrido.TotalSeconds *
+                minutosPorSegundo;
+
+            return inicioVirtual.AddMinutes(
+                minutosSimulados);
         }
 
-        public bool EstaPausado()
+        public int ObtenerVelocidad()
         {
-            lock (bloqueo)
-            {
-                return pausado;
-            }
-        }
-
-        public void Pausar()
-        {
-            lock (bloqueo)
-            {
-                pausado = true;
-            }
-        }
-
-        public void Reanudar()
-        {
-            lock (bloqueo)
-            {
-                pausado = false;
-            }
-        }
-
-        public void AvanzarUnSegundo()
-        {
-            lock (bloqueo)
-            {
-                if (pausado)
-                    return;
-
-                fechaHoraVirtual = fechaHoraVirtual.AddMinutes(MinutosPorSegundo);
-            }
-        }
-
-        public void EstablecerFechaHora(DateTime nuevaFechaHora)
-        {
-            lock (bloqueo)
-            {
-                fechaHoraVirtual = nuevaFechaHora;
-            }
+            return minutosPorSegundo;
         }
     }
 }
