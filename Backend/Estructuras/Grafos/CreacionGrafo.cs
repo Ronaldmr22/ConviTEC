@@ -1,10 +1,11 @@
 namespace GrafoConMatriz
 {
-    internal class Program
+    public class AlgoritmosGrafo
     {
-        static void Main(string[] args)
+        public static Grafo CrearGrafo()
         {
-            Grafo convitec = new Grafo(13); 
+            Grafo convitec = new Grafo(13);
+
             convitec.AdicionarArista(0, 1, 45);
             convitec.AdicionarArista(2, 3, 49);
             convitec.AdicionarArista(2, 4, 105);
@@ -21,30 +22,10 @@ namespace GrafoConMatriz
             convitec.AdicionarArista(9, 8, 90);
             convitec.AdicionarArista(5, 6, 35);
 
+            return convitec;
         }
 
-
-        public static bool ExisteRuta(int origen, int destino)
-        {
-            if (origen <0 || destino >= 13 || destino <0 || origen >= 13) {
-
-                return false;
-            }
-
-            if ((origen == 0 && destino != 1) || (origen !=0 && destino == 1))
-            {
-
-                return false;
-            }
-            if ((origen == 1 && destino != 0) || (origen != 1 && destino == 0))
-            {
-
-                return false;
-            }
-
-            return true;
-        }
-        public static int[,] Dijkstra(Grafo grafo , int nodoInicial)
+        public static int[,] Djikstra(Grafo grafo, int nodoInicial)
         {
             int[,] tabla = new int[13,3];
             int actual = 0;
@@ -64,7 +45,7 @@ namespace GrafoConMatriz
                 tabla[actual, 0] = 1; // Marcar como visitado
                 for (int columna = 0; columna < 13; columna++)
                 {
-                    if (grafo.Adyacencia(actual, columna) != 0) // buscamos los nodos adyacentes al nodo actual
+                    if (grafo.Adyacencia(actual, columna) > 0 && tabla[columna, 0] == 0) // buscamos los nodos adyacentes al nodo actual
                     {
                         int distancia = grafo.Adyacencia(actual, columna) + tabla[actual, 1];//establecemos distancia
                         if (distancia < tabla[columna, 1])  // colocamos distancia 
@@ -89,80 +70,69 @@ namespace GrafoConMatriz
 
 
             } while (actual != -1);
-            return tabla;
-
+            return tabla;      
         }
-        public class ResultadoRuta
+        public static int[] ReconstruirRuta(int[,] tabla, int origen, int destino)
         {
-            public int[] Camino;      // nodos del recorrido, de origen a destino
-            public int Tiempo;        // tiempo mínimo total
-            public bool Existe;       // false si no hay ruta
+            int cantidadVertices = tabla.GetLength(0);
 
-            public ResultadoRuta()
+            if (origen < 0 || origen >= cantidadVertices ||
+                destino < 0 || destino >= cantidadVertices)
             {
-                Camino = new int[0];
-                Tiempo = 0;
-                Existe = false;
-            }
-        }
-        public static ResultadoRuta CalcularRuta(Grafo grafo, int origen, int destino)
-        {
-         
-
-            ResultadoRuta resultado = new ResultadoRuta();
-
-            if (origen < 0 || origen >= 13 || destino < 0 || destino >= 13)
-            {
-                
-                return resultado;
+                throw new ArgumentOutOfRangeException(
+                    "El origen o destino no existe en el grafo.");
             }
 
-      
-            int[,] tabla = Dijkstra(grafo, origen);
-
-    
-          
+            // No existe un camino al destino.
             if (tabla[destino, 1] == int.MaxValue)
-            {   
-                return resultado;
+            {
+                return new int[0];
             }
 
-          
+            int[] rutaInvertida = new int[cantidadVertices];
+            int cantidad = 0;
+            int actual = destino;
 
-
-            int cantidad = 1;
-            int nodo = destino;
-
-            while (nodo != origen)
+            // Retroceder utilizando el nodo anterior.
+            while (actual != origen)
             {
-                int anterior = tabla[nodo, 2];
+                if (actual < 0 ||
+                    actual >= cantidadVertices ||
+                    cantidad >= cantidadVertices)
+                {
+                    return new int[0];
+                }
 
-                nodo = anterior;
+                rutaInvertida[cantidad] = actual;
                 cantidad++;
 
+                actual = tabla[actual, 2];
             }
 
+            rutaInvertida[cantidad] = origen;
+            cantidad++;
 
-            // 2) Llenar el arreglo desde el final hacia el inicio
-  
-            int[] camino = new int[cantidad];
-            nodo = destino;
-            for (int i = cantidad - 1; i >= 0; i--)
+            // Invertir el recorrido para comenzar en el origen.
+            int[] recorrido = new int[cantidad];
+
+            for (int i = 0; i < cantidad; i++)
             {
-                camino[i] = nodo;
-
-                nodo = tabla[nodo, 2];
+                recorrido[i] = rutaInvertida[cantidad - 1 - i];
             }
 
-
-
-            resultado.Camino = camino;
-            resultado.Tiempo = tabla[destino, 1];
-            resultado.Existe = true;
-
-            return resultado;
+            return recorrido;
         }
 
+        public static void MostrarTabla(int[,] pTabla)
+        {
+            int n = 0;
+
+            for (n = 0; n < pTabla.GetLength(0); n++)
+            {
+                Console.WriteLine("{0}-> {1}\t{2}\t{3}", n, pTabla[n, 0], pTabla[n, 1], pTabla[n, 2]);
+            }
+
+            Console.WriteLine("------");
+        }
     }
 }
-// me dice que no encuentra el metodo Dijkstra en el contexto actual

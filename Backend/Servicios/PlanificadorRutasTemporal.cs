@@ -1,8 +1,5 @@
-// IMPLEMENTACIÓN TEMPORAL mientras Persona 2 termina el grafo con Dijkstra.
-// Solo sirve para poder probar pedidos: decide si hay ruta revisando si el
-// origen y el destino están en el mismo componente del grafo del enunciado
-// (Liberia y Cañas forman un componente aislado).
-// Cuando exista el planificador real, se cambia el registro en Program.cs.
+using Grafo;
+using System;
 public class PlanificadorRutasTemporal : IPlanificadorRutas
 {
     private static readonly string[] ComponenteGuanacaste = { "LIB", "Liberia", "Cañas" };
@@ -20,6 +17,21 @@ public class PlanificadorRutasTemporal : IPlanificadorRutas
         int componenteDestino = Componente(destino);
         return componenteOrigen != 0 && componenteOrigen == componenteDestino;
     }
+
+    public ResultadoRuta CalcularRuta(string origen, string destino)
+    {
+        // Implementación provisional.
+        // El planificador definitivo utilizará Dijkstra.
+
+        bool alcanzable = ExisteRuta(origen, destino);
+
+        return new ResultadoRuta(
+            alcanzable,
+            -1,
+            new string[0]
+        );
+    }
+
 
     // 1 = Guanacaste, 2 = central, 0 = desconocido
     private static int Componente(string lugar)

@@ -78,11 +78,26 @@ builder.Services.AddSingleton<RegistroMensajesProcesados>();
 builder.Services.AddSingleton<ServicioSincronizacion>();
 builder.Services.AddSingleton<GestorReservasLocales>();
 builder.Services.AddSingleton<CoordinadorReservas>();
-builder.Services.AddSingleton<ServicioPedidos>();
 builder.Services.AddSingleton<IRepositorioPedidos, RepositorioPedidosJson>();
+builder.Services.AddSingleton<ServicioPedidos>();
 
-// Temporal hasta que esté el planificador con Dijkstra (Persona 2)
-builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasTemporal>();
+
+builder.Services.AddSingleton<ServicioDistribucion>(sp =>
+{
+    IPlanificadorRutas planificador = sp.GetRequiredService<IPlanificadorRutas>();
+
+    IRepositorioPedidos repositorio = sp.GetRequiredService<IRepositorioPedidos>();
+
+    ServicioPedidos servicioPedidos = sp.GetRequiredService<ServicioPedidos>();
+
+    ConfiguracionSede sede = sp.GetRequiredService<ConfiguracionSede>();
+
+    return new ServicioDistribucion(planificador, repositorio, servicioPedidos, sede.GetCodigo(), sede.GetRutaDatos());
+});
+
+
+// Planificador de rutas real (con grafo y algoritmo de Dijkstra)
+builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasReal>();
 
 // Conecta con RabbitMQ y procesa los mensajes en segundo plano
 builder.Services.AddHostedService<DespachadorMensajes>();
