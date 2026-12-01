@@ -21,8 +21,29 @@ namespace GrafoConMatriz
             convitec.AdicionarArista(9, 8, 90);
             convitec.AdicionarArista(5, 6, 35);
 
-            convitec.MostrarMatriz();
-            Djikstra(convitec, 2);
+            
+        
+
+        }
+        public static bool ExisteRuta(int origen, int destino)
+        {
+            if (origen <0 || destino >= 13 || destino <0 || origen >= 13) {
+
+                return false;
+            }
+
+            if ((origen == 0 && destino != 1) || (origen !=0 && destino == 1))
+            {
+
+                return false;
+            }
+            if ((origen == 1 && destino != 0) || (origen != 1 && destino == 0))
+            {
+
+                return false;
+            }
+
+            return true;
         }
         public static void Djikstra(Grafo grafo , int nodoInicial)
         {
