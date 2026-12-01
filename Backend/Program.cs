@@ -85,7 +85,7 @@ builder.Services.AddSingleton<ServicioPedidos>();
 //Servicio de reloj simulado y su servicio en segundo plano
 builder.Services.AddSingleton<RelojSimulado>();
 builder.Services.AddSingleton<AutomatizadorDistribucion>();
-builder.Services.AddHostedService<ServicioRelojSegundoPlano>();
+builder.Services.AddHostedService<RelojSegundoPlano>();
 
 
 builder.Services.AddSingleton<ServicioDistribucion>(sp =>
