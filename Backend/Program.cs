@@ -2,6 +2,7 @@ using Backend.Models;
 using Backend.Servicios;
 using Backend.Persistencia;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -80,6 +81,11 @@ builder.Services.AddSingleton<GestorReservasLocales>();
 builder.Services.AddSingleton<CoordinadorReservas>();
 builder.Services.AddSingleton<IRepositorioPedidos, RepositorioPedidosJson>();
 builder.Services.AddSingleton<ServicioPedidos>();
+
+//Servicio de reloj simulado y su servicio en segundo plano
+builder.Services.AddSingleton<RelojSimulado>();
+builder.Services.AddSingleton<AutomatizadorDistribucion>();
+builder.Services.AddHostedService<ServicioRelojSegundoPlano>();
 
 
 builder.Services.AddSingleton<ServicioDistribucion>(sp =>
