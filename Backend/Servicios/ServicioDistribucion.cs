@@ -19,11 +19,13 @@ namespace Backend.Servicios
         private int horaSalidaActual = 0;
         private int cantidadEntregas = 0;
         private readonly ServicioPedidos servicioPedidos;
-        public ServicioDistribucion(IPlanificadorRutas planificador, IRepositorioPedidos repositorio, ServicioPedidos servicioPedidos, string sedeOrigen, string rutaDatos)
+        private readonly VentasService ventasService;
+        public ServicioDistribucion(IPlanificadorRutas planificador, IRepositorioPedidos repositorio, ServicioPedidos servicioPedidos, string sedeOrigen, string rutaDatos, VentasService ventasService)
         {
             this.planificador = planificador;
             this.repositorio = repositorio;
             this.servicioPedidos = servicioPedidos;
+            this.ventasService = ventasService;
             this.sedeOrigen = sedeOrigen;
             this.ubicacionActual = sedeOrigen;
             this.recorridosJson = new RecorridosJson(rutaDatos);
@@ -99,8 +101,39 @@ namespace Backend.Servicios
                     "No existe una ruta válida para realizar la entrega.");
             }
 
-            pedido.CambiarEstado(EstadoPedido.Entregado);
+            LineaVenta[] productosVenta = Array.Empty<LineaVenta>();
 
+            pedido.GetLineas().Recorrer(dato =>
+            {
+                LineaPedido linea = (LineaPedido)dato;
+                var producto = linea.GetProducto();
+
+                Array.Resize(ref productosVenta, productosVenta.Length + 1);
+
+                productosVenta[^1] = new LineaVenta(
+                    producto.GetCodigo(),
+                    producto.GetNombre(),
+                    linea.GetCantidad(),
+                    linea.GetPrecioUnitario()
+                );
+            });
+
+            Venta venta = new Venta(
+                pedido.GetId(),
+                sedeOrigen,
+                DateTimeOffset.Now,
+                resultadoRuta.TiempoTotal,
+                productosVenta
+            );
+            bool ventaRegistrada = ventasService.RegistrarVenta(venta);
+            if (!ventaRegistrada)
+            {
+                throw new InvalidOperationException(
+                    "Ya existe una venta registrada para este pedido. " +
+                    "Se debe revisar su estado antes de continuar.");
+            }
+
+            pedido.CambiarEstado(EstadoPedido.Entregado);
             repositorio.Guardar(pedido);
             tiempoTotalRecorrido += resultadoRuta.TiempoTotal;
             ubicacionActual = pedido.GetDestino();
