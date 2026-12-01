@@ -1,6 +1,7 @@
 using System;
 using Backend.Pedidos;
-
+using Backend.Models;
+using Backend.Persistencia;
 namespace Backend.Servicios
 {
     public class ServicioDistribucion
@@ -14,14 +15,18 @@ namespace Backend.Servicios
         private bool segundaSalidaRealizada = false;
         private bool salidaActiva = false;
         private int tiempoTotalRecorrido = 0;
+        private readonly RecorridosJson recorridosJson;
+        private int horaSalidaActual = 0;
+        private int cantidadEntregas = 0;
         private readonly ServicioPedidos servicioPedidos;
-        public ServicioDistribucion(IPlanificadorRutas planificador, IRepositorioPedidos repositorio, ServicioPedidos servicioPedidos, string sedeOrigen)
+        public ServicioDistribucion(IPlanificadorRutas planificador, IRepositorioPedidos repositorio, ServicioPedidos servicioPedidos, string sedeOrigen, string rutaDatos)
         {
             this.planificador = planificador;
             this.repositorio = repositorio;
             this.servicioPedidos = servicioPedidos;
             this.sedeOrigen = sedeOrigen;
             this.ubicacionActual = sedeOrigen;
+            this.recorridosJson = new RecorridosJson(rutaDatos);
         }
 
         public string ObtenerUbicacionActual()
@@ -99,6 +104,7 @@ namespace Backend.Servicios
             repositorio.Guardar(pedido);
             tiempoTotalRecorrido += resultadoRuta.TiempoTotal;
             ubicacionActual = pedido.GetDestino();
+            cantidadEntregas++;
         }
 
         public void IniciarSalida(DateTime fecha, int horaSalida)
@@ -142,14 +148,30 @@ namespace Backend.Servicios
 
             ubicacionActual = sedeOrigen;
             tiempoTotalRecorrido = 0;
+            cantidadEntregas = 0;
+            horaSalidaActual = horaSalida;
             salidaActiva = true;
         }
 
         public void FinalizarSalida()
         {
             if (!salidaActiva)
+            {
                 throw new InvalidOperationException(
                     "No hay un recorrido activo.");
+            }
+
+            RegistroRecorrido recorrido = new RegistroRecorrido
+            {
+                SedeOrigen = sedeOrigen,
+                Fecha = fechaSalidas,
+                HoraSalida = horaSalidaActual,
+                TiempoTotal = tiempoTotalRecorrido,
+                UbicacionFinal = ubicacionActual,
+                CantidadEntregas = cantidadEntregas
+            };
+
+            recorridosJson.Guardar(recorrido);
 
             salidaActiva = false;
         }

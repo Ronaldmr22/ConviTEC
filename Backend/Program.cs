@@ -92,7 +92,7 @@ builder.Services.AddSingleton<ServicioDistribucion>(sp =>
 
     ConfiguracionSede sede = sp.GetRequiredService<ConfiguracionSede>();
 
-    return new ServicioDistribucion(planificador, repositorio, servicioPedidos, sede.GetCodigo() );
+    return new ServicioDistribucion(planificador, repositorio, servicioPedidos, sede.GetCodigo(), sede.GetRutaDatos());
 });
 
 
