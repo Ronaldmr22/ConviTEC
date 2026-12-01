@@ -17,11 +17,13 @@ namespace Grafo
         public String Nombre { get; set; }
         public List<Arista> Aristas { get; set; }
         public int Indice { get; set; }
+        public String Tipo { get; set; }
 
-        public Vertice(String nombre, int indice)
+        public Vertice(String nombre, int indice, String tipo)
         {
             this.Nombre = nombre;
             this.Indice = indice;
+            this.Tipo = tipo;
 
             this.Aristas = new List<Arista>();
         }
@@ -37,5 +39,25 @@ namespace Grafo
             this.Vertice2 = vertice2;
             this.Peso = peso;
         }
+    }
+    public class GrafoJsonDto
+    {
+        public List<VerticeJsonDto> Vertices { get; set; } = new();
+        public List<AristaJsonDto> Aristas { get; set; } = new();
+    }
+
+    public class VerticeJsonDto
+    {
+        public string Nombre { get; set; } = string.Empty;
+        public int Indice { get; set; }
+        public string Tipo { get; set; } = string.Empty;
+    }
+
+    public class AristaJsonDto
+    {
+        public int OrigenIndice { get; set; }
+        public int DestinoIndice { get; set; }
+        public int Peso { get; set; }
+        public bool NoDirigida { get; set; } = true;
     }
 }

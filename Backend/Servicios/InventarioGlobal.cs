@@ -1,6 +1,6 @@
 using Backend.Models;
 
-namespace Backend.Services;
+namespace Backend.Servicios;
 
 public class InventarioGlobal
 {

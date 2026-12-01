@@ -1,6 +1,5 @@
-
 using Backend.Models;
-using Backend.Services;
+using Backend.Servicios;
 using Backend.Persistencia;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -68,6 +67,25 @@ string rutaVentas = Path.Combine(
 builder.Services.AddSingleton(new VentasJson(rutaVentas));
 builder.Services.AddSingleton<VentasService>();
 
+
+// ── Pedidos, reservas y mensajería (RabbitMQ) ──
+// ConfiguracionSede, InventarioService, InventarioGlobal e InventarioGlobalService
+// ya se registraron arriba como instancias; aquí NO se vuelven a registrar.
+builder.Services.Configure<ConfiguracionRabbit>(builder.Configuration.GetSection("RabbitMQ"));
+
+builder.Services.AddSingleton<IBrokerMensajeria, RabbitMqBroker>();
+builder.Services.AddSingleton<RegistroMensajesProcesados>();
+builder.Services.AddSingleton<ServicioSincronizacion>();
+builder.Services.AddSingleton<GestorReservasLocales>();
+builder.Services.AddSingleton<CoordinadorReservas>();
+builder.Services.AddSingleton<ServicioPedidos>();
+builder.Services.AddSingleton<IRepositorioPedidos, RepositorioPedidosJson>();
+
+// Temporal hasta que esté el planificador con Dijkstra (Persona 2)
+builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasTemporal>();
+
+// Conecta con RabbitMQ y procesa los mensajes en segundo plano
+builder.Services.AddHostedService<DespachadorMensajes>();
 
 var app = builder.Build();
 
