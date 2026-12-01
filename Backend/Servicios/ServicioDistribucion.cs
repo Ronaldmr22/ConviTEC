@@ -13,6 +13,7 @@ namespace Backend.Servicios
         private bool primeraSalidaRealizada = false;
         private bool segundaSalidaRealizada = false;
         private bool salidaActiva = false;
+        private int tiempoTotalRecorrido = 0;
         private readonly ServicioPedidos servicioPedidos;
         public ServicioDistribucion(IPlanificadorRutas planificador, IRepositorioPedidos repositorio, ServicioPedidos servicioPedidos, string sedeOrigen)
         {
@@ -26,6 +27,10 @@ namespace Backend.Servicios
         public string ObtenerUbicacionActual()
         {
             return ubicacionActual;
+        }
+        public int ObtenerTiempoTotalRecorrido()
+        {
+            return tiempoTotalRecorrido;
         }
 
         public Pedido? ObtenerSiguienteEntrega()
@@ -82,10 +87,17 @@ namespace Backend.Servicios
             if (siguiente.GetId() != pedido.GetId())
                 throw new InvalidOperationException("El pedido indicado no corresponde a la siguiente entrega.");
 
+            var resultadoRuta = planificador.CalcularRuta(ubicacionActual, pedido.GetDestino());
+            if (!resultadoRuta.EsAlcanzable || resultadoRuta.TiempoTotal < 0)
+            {
+                throw new InvalidOperationException(
+                    "No existe una ruta válida para realizar la entrega.");
+            }
+
             pedido.CambiarEstado(EstadoPedido.Entregado);
 
             repositorio.Guardar(pedido);
-
+            tiempoTotalRecorrido += resultadoRuta.TiempoTotal;
             ubicacionActual = pedido.GetDestino();
         }
 
@@ -129,6 +141,7 @@ namespace Backend.Servicios
             }
 
             ubicacionActual = sedeOrigen;
+            tiempoTotalRecorrido = 0;
             salidaActiva = true;
         }
 

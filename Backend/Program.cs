@@ -90,8 +90,8 @@ builder.Services.AddSingleton<ServicioDistribucion>(sp =>
 });
 
 
-// Temporal hasta que esté el planificador con Dijkstra (Persona 2)
-builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasTemporal>();
+// Planificador de rutas real (con grafo y algoritmo de Dijkstra)
+builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasReal>();
 
 // Conecta con RabbitMQ y procesa los mensajes en segundo plano
 builder.Services.AddHostedService<DespachadorMensajes>();

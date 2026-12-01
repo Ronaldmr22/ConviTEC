@@ -21,7 +21,8 @@ namespace Backend.Controllers
             return Ok(new
             {
                 salidaActiva = distribucion.HaySalidaActiva(),
-                ubicacionActual = distribucion.ObtenerUbicacionActual()
+                ubicacionActual = distribucion.ObtenerUbicacionActual(),
+                tiempoTotalRecorrido = distribucion.ObtenerTiempoTotalRecorrido()
             });
         }
 
@@ -128,6 +129,23 @@ namespace Backend.Controllers
             {
                 return Conflict(new { error = ex.Message });
             }
+        }
+        [HttpGet("probar-ruta")]
+        public IActionResult ProbarRuta(
+            [FromQuery] string origen,
+            [FromQuery] string destino,
+            [FromServices] IPlanificadorRutas planificador)
+        {
+            var resultado = planificador.CalcularRuta(origen, destino);
+
+            return Ok(new
+            {
+                origen,
+                destino,
+                alcanzable = resultado.EsAlcanzable,
+                tiempoMinutos = resultado.TiempoTotal,
+                recorrido = resultado.Recorrido
+            });
         }
     }
 }
