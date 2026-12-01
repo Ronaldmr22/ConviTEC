@@ -6,7 +6,7 @@
     <title>ConviTEC | Entregas</title>
     <link rel="stylesheet" href="/estilos.css?v=2">
     <script src="/sede.js" defer></script>
-    <script src="/entregas.js" defer></script>
+    <script src="/entregas.js?v=2" defer></script>
 </head>
 <body>
     <header class="barra">
@@ -53,15 +53,17 @@
 
         <section aria-labelledby="titulo-recorrido">
             <h2 id="titulo-recorrido">Recorrido de entrega</h2>
-
             <dl>
-                <dt>Sede de salida</dt>
-                <dd id="sede-salida">—</dd>
+                <dt>Estado de la salida</dt>
+                <dd id="estado-salida" role="status">Consultando…</dd>
+
+                <dt>Ubicación actual</dt>
+                <dd id="ubicacion-actual">—</dd>
 
                 <dt>Siguiente destino</dt>
                 <dd id="siguiente-destino">—</dd>
 
-                <dt>Tiempo total estimado</dt>
+                <dt>Tiempo acumulado del recorrido</dt>
                 <dd id="tiempo-total">—</dd>
             </dl>
 
@@ -69,21 +71,23 @@
                 <table>
                     <thead>
                         <tr>
-                            <th scope="col">Parada</th>
-                            <th scope="col">Origen del tramo</th>
-                            <th scope="col">Destino</th>
-                            <th scope="col">Tiempo (min)</th>
+                            <th scope="col">Orden</th>
+                            <th scope="col">Ubicación</th>
                         </tr>
                     </thead>
                     <tbody id="filas-recorrido">
                         <tr>
-                            <td colspan="4">Sin recorrido para mostrar.</td>
+                            <td colspan="2">Sin recorrido para mostrar.</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-
+            <p id="tiempo-estimado-ruta" role="status"></p>
             <p><button id="calcular-recorrido" type="button" disabled>Calcular recorrido</button></p>
+            <p>
+                <button id="confirmar-entrega" type="button" disabled>Confirmar entrega</button>
+            </p>
+            <p id="mensaje-entrega" role="status"></p>
         </section>
     </main>
 </body>
