@@ -125,13 +125,45 @@ namespace Backend.Servicios
                 resultadoRuta.TiempoTotal,
                 productosVenta
             );
-            bool ventaRegistrada = ventasService.RegistrarVenta(venta);
-            if (!ventaRegistrada)
+            
+            Venta? ventaExistente = ventasService.ObtenerVentaPorPedido(pedido.GetId());
+
+            if (ventaExistente == null)
             {
-                throw new InvalidOperationException(
-                    "Ya existe una venta registrada para este pedido. " +
-                    "Se debe revisar su estado antes de continuar.");
+                // El pedido todavía no tiene venta.
+                bool registrada = ventasService.RegistrarVenta(venta);
+
+                if (!registrada)
+                {
+                    throw new InvalidOperationException("La venta fue registrada simultáneamente. " + "Se requiere revisar el pedido.");
+                }
+                Console.WriteLine($"[VENTAS] Venta registrada: {pedido.GetId()}");
             }
+            else
+            {
+                // Comprobar que la venta existente corresponde al pedido que estamos recuperando.
+                if (ventaExistente.CodigoSede != sedeOrigen ||
+                    ventaExistente.Productos.Length != productosVenta.Length ||
+                    ventaExistente.MontoTotal != venta.MontoTotal)
+                {
+                    throw new InvalidOperationException("La venta existente no coincide con el pedido.");
+                }
+
+                for (int i = 0; i < productosVenta.Length; i++)
+                {
+                    LineaVenta actual = productosVenta[i];
+                    LineaVenta registrada = ventaExistente.Productos[i];
+
+                    if (actual.CodigoProducto != registrada.CodigoProducto ||
+                        actual.Cantidad != registrada.Cantidad ||
+                        actual.PrecioUnitario != registrada.PrecioUnitario)
+                    {
+                        throw new InvalidOperationException("Los productos de la venta no coinciden.");
+                    }
+                }
+                Console.WriteLine($"[VENTAS] Venta existente recuperada: {pedido.GetId()}");
+            }
+
 
             pedido.CambiarEstado(EstadoPedido.Entregado);
             repositorio.Guardar(pedido);
@@ -153,6 +185,20 @@ namespace Backend.Servicios
                 throw new InvalidOperationException(
                     "Ya existe un recorrido en ejecución.");
             }
+
+            // Comprobar si la salida ya fue guardada anteriormente.
+            RegistroRecorrido[] recorridosGuardados = recorridosJson.Cargar();
+
+            foreach (RegistroRecorrido recorrido in recorridosGuardados)
+            {
+                if (recorrido.Fecha.Date == fecha.Date && recorrido.HoraSalida == horaSalida)
+                {
+                    throw new InvalidOperationException(
+                        $"La salida de las {horaSalida}:00 " +
+                        $"del {fecha:dd/MM/yyyy} ya fue realizada.");
+                }
+            }
+
 
             // Reiniciar el control al comenzar un nuevo día.
             if (fechaSalidas.Date != fecha.Date)

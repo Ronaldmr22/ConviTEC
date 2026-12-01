@@ -20,6 +20,24 @@ public class VentasService
             return persistencia.Cargar();
         }
     }
+    
+    public Venta? ObtenerVentaPorPedido(string idPedido)
+    {
+        lock (bloqueo)
+        {
+            Venta[] historial = persistencia.Cargar();
+
+            foreach (Venta venta in historial)
+            {
+                if (venta.IdPedido == idPedido)
+                {
+                    return venta;
+                }
+            }
+
+            return null;
+        }
+    }
 
     public bool RegistrarVenta(Venta venta)
     {
