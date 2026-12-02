@@ -7,8 +7,16 @@ const estados = {
     Confirmado: ["Confirmado", "confirmado"],
     Entregado: ["Entregado", "entregado"],
     Cancelado: ["Cancelado", "cancelado"],
-    Rechazado: ["Rechazado", "rechazado"]
+    Rechazado: ["Rechazado", "rechazado"],
+    EnRuta: ["En camino", "en-camino"]
 };
+
+const nombresSedes = new Map([
+    ["ALA", "Alajuela"],
+    ["LIB", "Liberia"],
+    ["LIM", "Limón"],
+    ["SJO", "San José"]
+]);
 
 const moneda = new Intl.NumberFormat("es-CR", {
     style: "currency",
@@ -87,7 +95,7 @@ function mostrarDetalle(pedido) {
 
     if (productos.length === 0) {
         const celda = filasDetalle.insertRow().insertCell();
-        celda.colSpan = 3;
+        celda.colSpan = 4;
         celda.textContent = "Este pedido no tiene productos para mostrar.";
         return;
     }
@@ -97,6 +105,8 @@ function mostrarDetalle(pedido) {
         fila.insertCell().textContent = producto.nombreProducto;
         fila.insertCell().textContent = producto.cantidad;
         fila.insertCell().textContent = moneda.format(producto.precioUnitario);
+        const codigoSede = producto.sedeProveedora;
+        fila.insertCell().textContent = nombresSedes.get(codigoSede) ?? codigoSede ?? "Sin datos";
     }
 }
 cargarPedidos();
