@@ -54,6 +54,8 @@ public static class SerializadorMensajes
             case "ActualizacionInventario": return typeof(ActualizacionInventario);
             case "SolicitudSnapshot": return typeof(SolicitudSnapshot);
             case "SnapshotInventario": return typeof(SnapshotInventario);
+            case "ReponerPedido": return typeof(ReponerPedido);
+            case "RespuestaReposicion": return typeof(RespuestaReposicion);
             default:
                 throw new InvalidDataException("Tipo de mensaje desconocido: " + tipo);
         }

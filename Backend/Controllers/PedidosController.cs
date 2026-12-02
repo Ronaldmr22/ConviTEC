@@ -191,4 +191,25 @@ public class PedidosController : ControllerBase
 
         return Ok(pendientes);
     }
+    
+    [HttpPost("{id}/cancelar")]
+    public async Task<IActionResult> Cancelar(string id)
+    {
+        bool cancelado = await servicioPedidos.CancelarPedidoAsync(id);
+
+        if (!cancelado)
+        {
+            return BadRequest(new
+            {
+                aceptado = false,
+                mensaje = "No se pudo cancelar el pedido. Verifique su estado o las devoluciones pendientes."
+            });
+        }
+
+        return Ok(new
+        {
+            aceptado = true,
+            mensaje = "Pedido cancelado correctamente."
+        });
+    }
 }

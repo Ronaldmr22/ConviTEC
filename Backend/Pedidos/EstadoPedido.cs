@@ -6,5 +6,6 @@ public enum EstadoPedido
     Entregado,
     Cancelado,
     Rechazado,
-    EnRuta
+    EnRuta,
+    Cancelando
 }

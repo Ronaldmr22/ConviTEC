@@ -2,6 +2,7 @@ using Backend.Mensajes;
 using Backend.Models;
 using Backend.Pedidos;
 using Microsoft.Extensions.Options;
+using Backend.Servicios;
 
 // Lado "solicitante" de las reservas: se encarga de reservar, confirmar o liberar
 // los productos de un pedido registrado en ESTA sede.
@@ -16,7 +17,10 @@ public class CoordinadorReservas
 {
     private readonly IBrokerMensajeria Broker;
     private readonly GestorReservasLocales GestorLocal;
+    private readonly GestorReposiciones GestorReposiciones;
     private readonly ListaEnlazada EnCurso;
+    private readonly ListaEnlazada ReposicionesEnCurso = new ListaEnlazada();
+    private readonly object candadoReposiciones = new object();
     private readonly object candadoEnCurso = new object();
     private readonly int TimeoutSegundos;
     private readonly string codigoSede;
@@ -25,12 +29,14 @@ public class CoordinadorReservas
     public CoordinadorReservas(
         IBrokerMensajeria broker,
         GestorReservasLocales gestorLocal,
+        GestorReposiciones gestorReposiciones,
         ConfiguracionSede sede,
         IOptions<ConfiguracionRabbit> configuracionRabbit,
         ILogger<CoordinadorReservas> logger)
     {
         this.Broker = broker;
         this.GestorLocal = gestorLocal;
+        this.GestorReposiciones = gestorReposiciones;
         this.EnCurso = new ListaEnlazada();
         this.TimeoutSegundos = configuracionRabbit.Value.TimeoutReservaSegundos;
         this.codigoSede = sede.GetCodigo();
@@ -244,6 +250,55 @@ public class CoordinadorReservas
             await EnviarLiberacion(respuesta.GetIdReserva(), respuesta.GetSedeOrigen(), respuesta.GetCorrelationId());
         }
     }
+    public async Task<bool> SolicitarReposicion(Pedido pedido)
+    {
+        LineaPedido[] lineas = ObtenerLineas(pedido);
+
+        for (int i = 0; i < lineas.Length; i++)
+        {
+            LineaPedido linea = lineas[i];
+
+            string? idReserva = linea.GetIdReserva();
+            string? sede = linea.GetSedeProveedora();
+
+            if (string.IsNullOrEmpty(idReserva) ||
+                string.IsNullOrEmpty(sede))
+            {
+                return false;
+            }
+
+            ReponerPedido mensaje = new ReponerPedido(
+                Guid.NewGuid().ToString(),
+                codigoSede,
+                sede,
+                pedido.GetId(),
+                DateTime.Now,
+                pedido.GetId(),
+                idReserva,
+                linea.GetProducto().GetCodigo(),
+                linea.GetCantidad());
+
+            bool realizada;
+
+            if (sede == codigoSede)
+            {
+                // La devolución pertenece a nuestra propia sede.
+                realizada = GestorReposiciones.Reponer(mensaje);
+            }
+            else
+            {
+                // Solicitar la devolución a otra sede mediante RabbitMQ.
+                realizada = await EsperarReposicion(mensaje, sede);
+            }
+
+            if (!realizada)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
 
     private async Task EnviarLiberacion(string idReserva, string sede, string correlationId)
     {
@@ -272,4 +327,72 @@ public class CoordinadorReservas
         });
         return lineas;
     }
+    public async Task ProcesarReposicion(ReponerPedido mensaje)
+    {
+        bool realizada = GestorReposiciones.Reponer(mensaje);
+
+        if (!realizada)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo reponer la reserva {mensaje.IdReserva}");
+        }
+
+        RespuestaReposicion respuesta = new RespuestaReposicion(
+            Guid.NewGuid().ToString(),
+            codigoSede,
+            mensaje.GetSedeOrigen(),
+            mensaje.GetCorrelationId(),
+            DateTime.Now,
+            mensaje.IdReserva,
+            true);
+
+        await Broker.PublicarAsync(respuesta, mensaje.GetSedeOrigen());
+    }
+    public Task RecibirRespuestaReposicion(RespuestaReposicion respuesta)
+    {
+        ReposicionEnCurso? reposicion;
+
+        lock (candadoReposiciones)
+        {
+            reposicion = (ReposicionEnCurso?)ReposicionesEnCurso.EncontrarDato(r =>
+                ((ReposicionEnCurso)r).GetCorrelationId() == respuesta.GetCorrelationId());
+        }
+
+        if (reposicion != null)
+        {
+            reposicion.RegistrarRespuesta(respuesta);
+        }
+
+        return Task.CompletedTask;
+    }
+    private async Task<bool> EsperarReposicion(ReponerPedido mensaje, string sedeDestino)
+    {
+        ReposicionEnCurso reposicion = new ReposicionEnCurso(mensaje.GetCorrelationId(), mensaje.IdReserva, sedeDestino);
+
+        lock (candadoReposiciones)
+        {
+            ReposicionesEnCurso.AgregarDato(reposicion);
+        }
+
+        try
+        {
+            await Broker.PublicarAsync(mensaje, sedeDestino);
+
+            Task limite = Task.Delay(TimeSpan.FromSeconds(TimeoutSegundos));
+
+            Task primera = await Task.WhenAny(reposicion.Tarea, limite);
+
+            return primera == reposicion.Tarea && await reposicion.Tarea;
+        }
+        finally
+        {
+            reposicion.Cerrar();
+
+            lock (candadoReposiciones)
+            {
+                ReposicionesEnCurso.EliminarDato(r => r == reposicion);
+            }
+        }
+    }
+
 }

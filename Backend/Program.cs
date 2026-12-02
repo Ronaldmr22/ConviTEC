@@ -78,6 +78,7 @@ builder.Services.AddSingleton<IBrokerMensajeria, RabbitMqBroker>();
 builder.Services.AddSingleton<RegistroMensajesProcesados>();
 builder.Services.AddSingleton<ServicioSincronizacion>();
 builder.Services.AddSingleton<GestorReservasLocales>();
+builder.Services.AddSingleton<GestorReposiciones>();
 builder.Services.AddSingleton<CoordinadorReservas>();
 builder.Services.AddSingleton<IRepositorioPedidos, RepositorioPedidosJson>();
 builder.Services.AddSingleton<ServicioPedidos>();
