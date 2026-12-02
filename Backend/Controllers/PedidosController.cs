@@ -161,7 +161,8 @@ public class PedidosController : ControllerBase
         {
             var pedido = (Pedido)nodo.GetData();
 
-            if (pedido.GetEstado() != EstadoPedido.Confirmado)
+            if (pedido.GetEstado() != EstadoPedido.Confirmado &&
+                pedido.GetEstado() != EstadoPedido.EnRuta)
             {
                 continue;
             }
