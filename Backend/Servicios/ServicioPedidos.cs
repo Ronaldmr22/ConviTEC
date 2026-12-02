@@ -79,7 +79,7 @@ public class ServicioPedidos
         Historial.Recorrer(dato =>
         {
             Pedido p = (Pedido)dato;
-            if (p.GetEstado() == EstadoPedido.Confirmado)
+            if (p.GetEstado() == EstadoPedido.Confirmado || p.GetEstado() == EstadoPedido.EnRuta)
             {
                 Pendientes.Enqueue(p);
             }

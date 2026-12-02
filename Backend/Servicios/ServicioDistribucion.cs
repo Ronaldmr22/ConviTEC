@@ -20,6 +20,7 @@ namespace Backend.Servicios
         private int cantidadEntregas = 0;
         private readonly ServicioPedidos servicioPedidos;
         private readonly VentasService ventasService;
+        private ListaEnlazada pedidosDelVehiculo = new ListaEnlazada();
         public ServicioDistribucion(IPlanificadorRutas planificador, IRepositorioPedidos repositorio, ServicioPedidos servicioPedidos, string sedeOrigen, string rutaDatos, VentasService ventasService)
         {
             this.planificador = planificador;
@@ -43,27 +44,30 @@ namespace Backend.Servicios
         public Pedido? ObtenerSiguienteEntrega()
         {
             if (!salidaActiva)
+            {
                 throw new InvalidOperationException("No se pueden calcular entregas sin una salida activa.");
-            Cola pendientes = servicioPedidos.ObtenerPendientes();
+            }
+
             Pedido? siguiente = null;
             int menorTiempo = int.MaxValue;
 
-            for (Nodo? i = pendientes.GetHead();
-                 i != null;
-                 i = i.GetNext())
+            for (Nodo? nodo = pedidosDelVehiculo.GetHead();
+                nodo != null;
+                nodo = nodo.GetNext())
             {
-                Pedido pedido = (Pedido)i.GetData();
+                Pedido pedido = (Pedido)nodo.GetData();
 
-                if (pedido.GetEstado() != EstadoPedido.Confirmado)
+                if (pedido.GetEstado() != EstadoPedido.EnRuta)
+                {
                     continue;
+                }
 
-                var resultado = planificador.CalcularRuta(
-                    ubicacionActual,
-                    pedido.GetDestino()
-                );
+                var resultado = planificador.CalcularRuta(ubicacionActual, pedido.GetDestino());
 
                 if (!resultado.EsAlcanzable || resultado.TiempoTotal < 0)
+                {
                     continue;
+                }
 
                 if (resultado.TiempoTotal < menorTiempo)
                 {
@@ -83,8 +87,10 @@ namespace Backend.Servicios
             if (pedido == null)
                 throw new ArgumentNullException(nameof(pedido));
 
-            if (pedido.GetEstado() != EstadoPedido.Confirmado)
-                throw new InvalidOperationException("Solo se pueden entregar pedidos confirmados.");
+            if (pedido.GetEstado() != EstadoPedido.EnRuta)
+            {
+                throw new InvalidOperationException("Solo se pueden entregar pedidos que están en ruta.");
+            }
 
             Pedido? siguiente = ObtenerSiguienteEntrega();
 
@@ -176,14 +182,12 @@ namespace Backend.Servicios
         {
             if (horaSalida != 11 && horaSalida != 15)
             {
-                throw new ArgumentException(
-                    "Las salidas permitidas son a las 11:00 y 15:00.");
+                throw new ArgumentException("Las salidas permitidas son a las 11:00 y 15:00.");
             }
 
             if (salidaActiva)
             {
-                throw new InvalidOperationException(
-                    "Ya existe un recorrido en ejecución.");
+                throw new InvalidOperationException("Ya existe un recorrido en ejecución.");
             }
 
             // Comprobar si la salida ya fue guardada anteriormente.
@@ -229,6 +233,39 @@ namespace Backend.Servicios
             tiempoTotalRecorrido = 0;
             cantidadEntregas = 0;
             horaSalidaActual = horaSalida;
+
+            // Crear una lista enlazada para los pedidos
+            // que llevará el vehículo en esta salida.
+            pedidosDelVehiculo = new ListaEnlazada();
+
+            // Obtener la cola de pedidos pendientes.
+            Cola pendientes = servicioPedidos.ObtenerPendientes();
+
+            // Seleccionar únicamente los pedidos confirmados.
+            for (Nodo? nodo = pendientes.GetHead();
+                nodo != null;
+                nodo = nodo.GetNext())
+            {
+                Pedido pedido = (Pedido)nodo.GetData();
+
+                if (pedido.GetEstado() == EstadoPedido.Confirmado)
+                {
+                    pedidosDelVehiculo.AgregarDato(pedido);
+                }
+            }
+
+            // Marcar como EnRuta los pedidos cargados y guardar el nuevo estado en JSON.
+            pedidosDelVehiculo.Recorrer(dato =>
+            {
+                Pedido pedido = (Pedido)dato;
+
+                pedido.CambiarEstado(EstadoPedido.EnRuta);
+                repositorio.Guardar(pedido);
+
+                Console.WriteLine(
+                    $"[DISTRIBUCION] Pedido {pedido.GetId()} ahora está EnRuta.");
+            });
+
             salidaActiva = true;
         }
 
