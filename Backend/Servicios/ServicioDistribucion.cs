@@ -237,10 +237,11 @@ namespace Backend.Servicios
             // Crear una lista enlazada para los pedidos
             // que llevará el vehículo en esta salida.
             pedidosDelVehiculo = new ListaEnlazada();
-
+            lock (servicioPedidos.CandadoEstados)
+            {
             // Obtener la cola de pedidos pendientes.
             Cola pendientes = servicioPedidos.ObtenerPendientes();
-
+            
             // Seleccionar únicamente los pedidos confirmados.
             for (Nodo? nodo = pendientes.GetHead();
                 nodo != null;
@@ -267,6 +268,7 @@ namespace Backend.Servicios
             });
 
             salidaActiva = true;
+            }
         }
 
         public void FinalizarSalida()

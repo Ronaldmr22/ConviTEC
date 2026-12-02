@@ -1,5 +1,6 @@
 using Backend.Mensajes;
 using Backend.Models;
+using Backend.Servicios;
 
 // Servicio en segundo plano que arranca junto con la aplicación.
 //
@@ -15,6 +16,7 @@ public class DespachadorMensajes : BackgroundService
     private readonly IBrokerMensajeria broker;
     private readonly RegistroMensajesProcesados procesados;
     private readonly GestorReservasLocales gestorLocal;
+    private readonly GestorReposiciones gestorReposiciones;
     private readonly CoordinadorReservas coordinador;
     private readonly ServicioSincronizacion sincronizacion;
     private readonly string codigoSede;
@@ -24,6 +26,7 @@ public class DespachadorMensajes : BackgroundService
         IBrokerMensajeria broker,
         RegistroMensajesProcesados procesados,
         GestorReservasLocales gestorLocal,
+        GestorReposiciones gestorReposiciones,
         CoordinadorReservas coordinador,
         ServicioSincronizacion sincronizacion,
         ConfiguracionSede sede,
@@ -32,6 +35,7 @@ public class DespachadorMensajes : BackgroundService
         this.broker = broker;
         this.procesados = procesados;
         this.gestorLocal = gestorLocal;
+        this.gestorReposiciones = gestorReposiciones;
         this.coordinador = coordinador;
         this.sincronizacion = sincronizacion;
         this.codigoSede = sede.GetCodigo();
@@ -122,6 +126,10 @@ public class DespachadorMensajes : BackgroundService
             case RespuestaReserva respuestaReserva:
                 await coordinador.RecibirRespuesta(respuestaReserva);
                 break;
+            
+            case RespuestaReposicion respuestaReposicion:
+                await coordinador.RecibirRespuestaReposicion(respuestaReposicion);
+                break;
 
             case ConfirmarReserva confirmar:
                 gestorLocal.Confirmar(confirmar.GetIdReserva());
@@ -129,6 +137,10 @@ public class DespachadorMensajes : BackgroundService
 
             case LiberarReserva liberar:
                 gestorLocal.Liberar(liberar.GetIdReserva());
+                break;
+            
+            case ReponerPedido reponer:
+                await coordinador.ProcesarReposicion(reponer);
                 break;
 
             case SnapshotInventario snapshot:
