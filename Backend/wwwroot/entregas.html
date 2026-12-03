@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ConviTEC | Entregas</title>
-    <link rel="stylesheet" href="/estilos.css?v=2">
+    <link rel="stylesheet" href="/estilos.css?v=3">
     <script src="/sede.js" defer></script>
-    <script src="/entregas.js?v=2" defer></script>
+    <script src="/entregas.js?v=3" defer></script>
 </head>
 <body>
     <header class="barra">
@@ -26,7 +26,7 @@
     </header>
 
     <main class="panel">
-          <div class="encabezado-pantalla">
+        <div class="encabezado-pantalla">
             <h1>Entregas pendientes</h1>
             <img class="logo-pantalla"
                 src="/logo-convitec.png"
@@ -41,53 +41,30 @@
                         <th scope="col">Destino</th>
                         <th scope="col">Productos</th>
                         <th scope="col">Cantidades</th>
+                        <th scope="col">Ruta</th>
                     </tr>
                 </thead>
                 <tbody id="filas-entregas">
                     <tr>
-                        <td colspan="4">Sin datos para mostrar.</td>
+                        <td colspan="5">Consultando pedidos…</td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        <section aria-labelledby="titulo-recorrido">
-            <h2 id="titulo-recorrido">Recorrido de entrega</h2>
-            <dl>
-                <dt>Estado de la salida</dt>
-                <dd id="estado-salida" role="status">Consultando…</dd>
-
-                <dt>Ubicación actual</dt>
-                <dd id="ubicacion-actual">—</dd>
-
-                <dt>Siguiente destino</dt>
-                <dd id="siguiente-destino">—</dd>
-
-                <dt>Tiempo acumulado del recorrido</dt>
-                <dd id="tiempo-total">—</dd>
-            </dl>
-
-            <div class="tabla-contenedor">
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Orden</th>
-                            <th scope="col">Ubicación</th>
-                        </tr>
-                    </thead>
-                    <tbody id="filas-recorrido">
-                        <tr>
-                            <td colspan="2">Sin recorrido para mostrar.</td>
-                        </tr>
-                    </tbody>
-                </table>
+        <div id="vista-previa-ruta" class="vista-previa-ruta" role="status" hidden>
+            <img class="icono-ruta" src="/camion-convitec.png" alt="" width="48" height="48">
+            <div>
+                <strong id="trayecto-pedido"></strong>
+                <p id="tiempo-ruta"></p>
             </div>
-            <p id="tiempo-estimado-ruta" role="status"></p>
-            <p><button id="calcular-recorrido" type="button" disabled>Calcular recorrido</button></p>
-            <p>
-                <button id="confirmar-entrega" type="button" disabled>Confirmar entrega</button>
-            </p>
-            <p id="mensaje-entrega" role="status"></p>
+        </div>
+
+        <section class="distribucion-automatica" aria-labelledby="titulo-distribucion">
+            <h2 id="titulo-distribucion">Distribución</h2>
+            <p><strong>Hora simulada:</strong> <span id="hora-simulada">Consultando…</span></p>
+            <p><strong>Horarios de salida:</strong> 11:00 y 15:00</p>
+            <p id="estado-salida" role="status">Consultando estado…</p>
         </section>
     </main>
 </body>

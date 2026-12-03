@@ -129,7 +129,8 @@ public class PedidosController : ControllerBase
                     codigoProducto = producto.GetCodigo(),
                     nombreProducto = producto.GetNombre(),
                     cantidad = linea.GetCantidad(),
-                    precioUnitario = linea.GetPrecioUnitario()
+                    precioUnitario = linea.GetPrecioUnitario(),
+                    sedeProveedora = linea.GetSedeProveedora()
                 };
             });
 
@@ -161,8 +162,7 @@ public class PedidosController : ControllerBase
         {
             var pedido = (Pedido)nodo.GetData();
 
-            if (pedido.GetEstado() != EstadoPedido.Confirmado &&
-                pedido.GetEstado() != EstadoPedido.EnRuta)
+            if (pedido.GetEstado() != EstadoPedido.Confirmado)
             {
                 continue;
             }
