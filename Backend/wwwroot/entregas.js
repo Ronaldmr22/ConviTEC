@@ -1,28 +1,15 @@
 const filasEntregas = document.querySelector("#filas-entregas");
-const filasRecorrido = document.querySelector("#filas-recorrido");
-const botonRecorrido = document.querySelector("#calcular-recorrido");
-const botonConfirmar = document.querySelector("#confirmar-entrega");
-const mensajeEntrega = document.querySelector("#mensaje-entrega");
 const estadoSalida = document.querySelector("#estado-salida");
-const ubicacionActual = document.querySelector("#ubicacion-actual");
-const siguienteDestino = document.querySelector("#siguiente-destino");
-const tiempoTotal = document.querySelector("#tiempo-total");
-const tiempoEstimado = document.querySelector("#tiempo-estimado-ruta");
+const horaSimulada = document.querySelector("#hora-simulada");
+const vistaPrevia = document.querySelector("#vista-previa-ruta");
+const trayectoPedido = document.querySelector("#trayecto-pedido");
+const tiempoRuta = document.querySelector("#tiempo-ruta");
 
-let rutaDisponible = null;
-let confirmandoEntrega = false;
-let consultaEstado = Promise.resolve();
-
-function mostrarMensajeTabla(filas, columnas, mensaje) {
-    filas.replaceChildren();
-
-    const celda = filas.insertRow().insertCell();
-    celda.colSpan = columnas;
-    celda.textContent = mensaje;
-}
+let ultimaTabla;
+let consultaRuta = 0;
 
 async function consultarJson(url) {
-    const respuesta = await fetch(url);
+    const respuesta = await fetch(url, { cache: "no-store" });
 
     if (!respuesta.ok) {
         throw new Error(`${url} devolvió HTTP ${respuesta.status}`);
@@ -31,204 +18,123 @@ async function consultarJson(url) {
     return respuesta.json();
 }
 
-async function cargarEntregasPendientes() {
-    try {
-        const pendientes = await consultarJson("/api/pedidos/pendientes");
+function mostrarMensajeEntregas(mensaje) {
+    filasEntregas.replaceChildren();
 
-        if (pendientes.length === 0) {
-            mostrarMensajeTabla(
-                filasEntregas, 4, "Esta sede no tiene entregas pendientes."
-            );
+    const celda = filasEntregas.insertRow().insertCell();
+    celda.colSpan = 5;
+    celda.textContent = mensaje;
+}
+
+async function consultarRutaPendiente(pedido) {
+    const consulta = ++consultaRuta;
+    vistaPrevia.hidden = false;
+    trayectoPedido.textContent = `Consultando ruta para ${pedido.idPedido}…`;
+    tiempoRuta.textContent = "";
+    try {
+        const sede = await consultarJson("/api/sede");
+        const parametros = new URLSearchParams({
+            origen: sede.codigo,
+            destino: pedido.destino
+        });
+        const ruta = await consultarJson(`/api/distribucion/probar-ruta?${parametros}`);
+
+        // Una respuesta anterior no debe reemplazar la ruta seleccionada.
+        if (consulta !== consultaRuta) {
             return;
         }
 
-        filasEntregas.replaceChildren();
-
-        for (const pedido of pendientes) {
-            for (const producto of pedido.productos) {
-                const fila = filasEntregas.insertRow();
-                fila.insertCell().textContent = pedido.idPedido;
-                fila.insertCell().textContent = pedido.destino;
-                fila.insertCell().textContent = producto.nombreProducto;
-                fila.insertCell().textContent = producto.cantidad;
-            }
+        if (!ruta.alcanzable) {
+            trayectoPedido.textContent = "El destino no es alcanzable desde esta sede.";
+            return;
         }
+
+        trayectoPedido.textContent = ruta.recorrido.join(" → ");
+        tiempoRuta.textContent = `${pedido.idPedido} · Tiempo estimado: ${ruta.tiempoMinutos} min`;
     } catch (error) {
-        mostrarMensajeTabla(
-            filasEntregas, 4, "No se pudieron cargar las entregas pendientes."
-        );
+        if (consulta === consultaRuta) {
+            trayectoPedido.textContent = "No se pudo consultar la ruta del pedido.";
+        }
         console.error(error);
     }
 }
 
-function actualizarRutaDisponible(origen, destino, idPedido) {
-    const nuevaRuta = origen && destino && idPedido
-        ? { origen, destino, idPedido }
-        : null;
+async function cargarEntregasPendientes() {
+    try {
+        const pendientes = await consultarJson("/api/pedidos/pendientes");
+        const tablaActual = JSON.stringify(pendientes);
 
-    if (rutaDisponible?.origen === nuevaRuta?.origen &&
-        rutaDisponible?.destino === nuevaRuta?.destino &&
-        rutaDisponible?.idPedido === nuevaRuta?.idPedido) {
-        return;
+        // Conserva las filas y el foco si los pedidos siguen iguales.
+        if (tablaActual === ultimaTabla) {
+            return;
+        }
+
+        if (pendientes.length === 0) {
+            mostrarMensajeEntregas("Esta sede no tiene entregas pendientes.");
+        } else {
+            filasEntregas.replaceChildren();
+
+            for (const pedido of pendientes) {
+                for (const [indice, producto] of pedido.productos.entries()) {
+                    const fila = filasEntregas.insertRow();
+                    fila.insertCell().textContent = pedido.idPedido;
+                    fila.insertCell().textContent = pedido.destino;
+                    fila.insertCell().textContent = producto.nombreProducto;
+                    fila.insertCell().textContent = producto.cantidad;
+
+                    if (indice === 0) {
+                        const boton = document.createElement("button");
+                        boton.type = "button";
+                        boton.textContent = "Ver ruta";
+                        boton.setAttribute("aria-label", `Ver ruta de ${pedido.idPedido}`);
+                        boton.addEventListener("click", () => consultarRutaPendiente(pedido));
+
+                        const celdaRuta = fila.insertCell();
+                        celdaRuta.rowSpan = pedido.productos.length;
+                        celdaRuta.append(boton);
+                    }
+                }
+            }
+        }
+
+        ultimaTabla = tablaActual;
+    } catch (error) {
+        ultimaTabla = undefined;
+        mostrarMensajeEntregas("No se pudieron cargar las entregas pendientes.");
+        console.error(error);
     }
-
-    rutaDisponible = nuevaRuta;
-    botonRecorrido.disabled = !rutaDisponible;
-    botonConfirmar.disabled = !rutaDisponible || confirmandoEntrega;
-    tiempoEstimado.textContent = "";
-    mostrarMensajeTabla(filasRecorrido, 2, "Sin recorrido para mostrar.");
 }
 
 async function cargarEstadoDistribucion() {
     try {
         const estado = await consultarJson("/api/distribucion/estado");
+        const mensaje = estado.salidaActiva ? "Salida activa." : "Sin salida activa.";
 
-        estadoSalida.textContent = estado.salidaActiva
-            ? "Salida activa"
-            : "Sin salida activa";
-        ubicacionActual.textContent = estado.ubicacionActual;
-        tiempoTotal.textContent = `${estado.tiempoTotalRecorrido} min`;
-
-        if (!estado.salidaActiva) {
-            siguienteDestino.textContent = "—";
-            actualizarRutaDisponible();
-            return;
-        }
-
-        try {
-            const siguiente = await consultarJson("/api/distribucion/siguiente");
-            siguienteDestino.textContent =
-                siguiente.destino ?? "No hay entregas disponibles";
-
-            actualizarRutaDisponible(
-                estado.ubicacionActual,
-                siguiente.destino,
-                siguiente.id
-            );
-        } catch (error) {
-            siguienteDestino.textContent = "No se pudo consultar el siguiente destino.";
-            actualizarRutaDisponible();
-            console.error(error);
+        if (estadoSalida.textContent !== mensaje) {
+            estadoSalida.textContent = mensaje;
         }
     } catch (error) {
         estadoSalida.textContent = "No se pudo consultar el estado de la salida.";
-        ubicacionActual.textContent = "—";
-        siguienteDestino.textContent = "—";
-        tiempoTotal.textContent = "—";
-        actualizarRutaDisponible();
         console.error(error);
     }
 }
 
-async function calcularRecorrido() {
-    const ruta = rutaDisponible;
+async function actualizarDistribucion() {
+    await Promise.all([cargarEstadoDistribucion(), cargarEntregasPendientes()]);
+    setTimeout(actualizarDistribucion, 5000);
+}
 
-    if (!ruta) {
-        return;
-    }
-
-    botonRecorrido.disabled = true;
-    tiempoEstimado.textContent = "";
-    mostrarMensajeTabla(filasRecorrido, 2, "Calculando recorrido…");
-
+async function actualizarRelojSimulado() {
     try {
-        const parametros = new URLSearchParams({
-            origen: ruta.origen,
-            destino: ruta.destino
-        });
-        const resultado = await consultarJson(`/api/distribucion/probar-ruta?${parametros}`);
-
-        // Descarta la respuesta si cambió la siguiente entrega.
-        if (rutaDisponible !== ruta) {
-            return;
-        }
-
-        if (!resultado.alcanzable) {
-            mostrarMensajeTabla(filasRecorrido, 2, "El destino no es alcanzable.");
-            return;
-        }
-
-        filasRecorrido.replaceChildren();
-
-        for (const [indice, ubicacion] of resultado.recorrido.entries()) {
-            const fila = filasRecorrido.insertRow();
-            fila.insertCell().textContent = indice + 1;
-            fila.insertCell().textContent = ubicacion;
-        }
-
-        tiempoEstimado.textContent =
-            `Tiempo estimado hasta el siguiente destino: ${resultado.tiempoMinutos} min`;
+        const reloj = await consultarJson("/api/reloj");
+        horaSimulada.textContent = reloj.hora;
     } catch (error) {
-        if (rutaDisponible === ruta) {
-            mostrarMensajeTabla(filasRecorrido, 2, "No se pudo calcular el recorrido.");
-        }
+        horaSimulada.textContent = "No disponible";
         console.error(error);
     } finally {
-        if (rutaDisponible === ruta) {
-            botonRecorrido.disabled = false;
-        }
+        setTimeout(actualizarRelojSimulado, 1000);
     }
 }
 
-async function confirmarEntrega() {
-    const idPedido = rutaDisponible?.idPedido;
-
-    if (!idPedido || confirmandoEntrega) {
-        return;
-    }
-
-    confirmandoEntrega = true;
-    botonConfirmar.disabled = true;
-    mensajeEntrega.textContent = `Confirmando la entrega de ${idPedido}…`;
-
-    try {
-        // Deja terminar la consulta de estado que ya esté en curso.
-        await consultaEstado;
-
-        if (rutaDisponible?.idPedido !== idPedido) {
-            mensajeEntrega.textContent = "La siguiente entrega cambió. Revisa el destino.";
-            return;
-        }
-
-        const respuesta = await fetch(
-            `/api/distribucion/entregar/${encodeURIComponent(idPedido)}`,
-            { method: "POST" }
-        );
-
-        if (respuesta.ok) {
-            actualizarRutaDisponible();
-            mensajeEntrega.textContent = `Pedido ${idPedido} entregado correctamente.`;
-        } else {
-            const resultado = await respuesta.json().catch(() => null);
-            mensajeEntrega.textContent =
-                resultado?.error ?? "No se pudo confirmar la entrega.";
-        }
-    } catch (error) {
-        mensajeEntrega.textContent =
-            "No se pudo verificar el resultado. Revisa el historial antes de reintentar.";
-        console.error(error);
-    } finally {
-        await cargarEntregasPendientes();
-        await cargarEstadoDistribucion();
-        confirmandoEntrega = false;
-        botonConfirmar.disabled = !rutaDisponible;
-    }
-}
-
-async function actualizarEstadoDistribucion() {
-    if (!confirmandoEntrega) {
-        consultaEstado = cargarEstadoDistribucion();
-        await consultaEstado;
-    }
-
-    setTimeout(actualizarEstadoDistribucion, 5000);
-}
-
-botonRecorrido.disabled = true;
-botonConfirmar.disabled = true;
-
-botonRecorrido.addEventListener("click", calcularRecorrido);
-botonConfirmar.addEventListener("click", confirmarEntrega);
-
-cargarEntregasPendientes();
-actualizarEstadoDistribucion();
+actualizarDistribucion();
+actualizarRelojSimulado();
