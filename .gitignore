@@ -6,3 +6,10 @@
 .vscode/
 *.user
 *.suo
+# Datos generados durante las pruebas de ConviTEC
+Backend/DatosLocales/**/inventarioGlobal.json
+Backend/DatosLocales/**/inventarioGlobal.json.tmp
+Backend/DatosLocales/**/pedidos.json
+Backend/DatosLocales/**/ventas.json
+Backend/DatosLocales/**/reservas.json
+Backend/DatosLocales/**/recorridos.json
