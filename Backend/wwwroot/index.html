@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inventario local - ConviTEC</title>
+    <link rel="stylesheet" href="/estilos.css?v=2">
+    <script src="/inventario.js?v=2" defer></script>
+    <script src="/sede.js" defer></script>
+</head>
+<body>
+    <header class="barra">
+        <div class="identidad-sede">
+            <strong>ConviTEC</strong>
+            <span id="sede-actual" class="etiqueta-sede" role="status">Consultando sede…</span>
+        </div>
+        <nav aria-label="Navegación principal">
+            <a href="/" aria-current="page">Inventario local</a>
+            <a href="/catalogo-global.html">Catálogo global</a>
+            <a href="/crear-pedido.html">Crear pedido</a>
+            <a href="/historial-ventas.html">Historial de ventas</a>
+            <a href="/historial-pedidos.html">Historial de pedidos</a>
+            <a href="/entregas.html">Entregas</a>
+            <a href="/estadisticas-ventas.html">Estadísticas</a>
+        </nav>
+    </header>
+
+    <main class="panel">
+        <div class="encabezado-pantalla">
+            <h1>Inventario local</h1>
+            <img class="logo-pantalla"
+                src="/logo-convitec.png"
+                alt="ConviTEC, computadoras y periféricos">
+        </div>
+        <p id="estado" role="status">Cargando inventario…</p>
+
+        <div class="tabla-contenedor">
+            <table id="tabla-inventario" hidden>
+                <caption>Productos de la sede</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Producto</th>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Precio</th>
+                        <th scope="col">Existencias</th>
+                        <th scope="col">Disponibles</th>
+                        <th scope="col">Agregar unidades</th>
+                    </tr>
+                </thead>
+                <tbody id="productos"></tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>
