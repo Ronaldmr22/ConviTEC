@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ConviTEC | Entregas</title>
+    <link rel="stylesheet" href="/estilos.css?v=3">
+    <script src="/sede.js" defer></script>
+    <script src="/entregas.js?v=3" defer></script>
+</head>
+<body>
+    <header class="barra">
+        <div class="identidad-sede">
+            <strong>ConviTEC</strong>
+            <span id="sede-actual" class="etiqueta-sede" role="status">Consultando sede…</span>
+        </div>
+        <nav aria-label="Navegación principal">
+            <a href="/">Inventario local</a>
+            <a href="/catalogo-global.html">Catálogo global</a>
+            <a href="/crear-pedido.html">Crear pedido</a>
+            <a href="/historial-ventas.html">Historial de ventas</a>
+            <a href="/historial-pedidos.html">Historial de pedidos</a>
+            <a href="/entregas.html" aria-current="page">Entregas</a>
+            <a href="/estadisticas-ventas.html">Estadísticas</a>
+        </nav>
+    </header>
+
+    <main class="panel">
+        <div class="encabezado-pantalla">
+            <h1>Entregas pendientes</h1>
+            <img class="logo-pantalla"
+                src="/logo-convitec.png"
+                alt="ConviTEC, computadoras y periféricos">
+        </div>
+
+        <div class="tabla-contenedor">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Pedido</th>
+                        <th scope="col">Destino</th>
+                        <th scope="col">Productos</th>
+                        <th scope="col">Cantidades</th>
+                        <th scope="col">Ruta</th>
+                    </tr>
+                </thead>
+                <tbody id="filas-entregas">
+                    <tr>
+                        <td colspan="5">Consultando pedidos…</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="vista-previa-ruta" class="vista-previa-ruta" role="status" hidden>
+            <img class="icono-ruta" src="/camion-convitec.png" alt="" width="48" height="48">
+            <div>
+                <strong id="trayecto-pedido"></strong>
+                <p id="tiempo-ruta"></p>
+            </div>
+        </div>
+
+        <section class="distribucion-automatica" aria-labelledby="titulo-distribucion">
+            <h2 id="titulo-distribucion">Distribución</h2>
+            <p><strong>Hora simulada:</strong> <span id="hora-simulada">Consultando…</span></p>
+            <p><strong>Horarios de salida:</strong> 11:00 y 15:00</p>
+            <p id="estado-salida" role="status">Consultando estado…</p>
+        </section>
+    </main>
+</body>
+</html>

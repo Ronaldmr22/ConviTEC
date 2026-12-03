@@ -10,6 +10,7 @@ public class ServicioPedidos
     private IRepositorioPedidos Repositorio;
     private Cola Pendientes;
     private ListaEnlazada Historial;
+    public readonly object CandadoEstados = new object();
     private InventarioGlobal InventarioGlobal;
     private InventarioService InventarioLocal;
 
@@ -79,7 +80,7 @@ public class ServicioPedidos
         Historial.Recorrer(dato =>
         {
             Pedido p = (Pedido)dato;
-            if (p.GetEstado() == EstadoPedido.Confirmado)
+            if (p.GetEstado() == EstadoPedido.Confirmado || p.GetEstado() == EstadoPedido.EnRuta)
             {
                 Pendientes.Enqueue(p);
             }
@@ -142,5 +143,92 @@ public class ServicioPedidos
 
         return null;
     }
+    public bool PuedeCancelar(string idPedido)
+    {
+        Pedido? pedido = (Pedido?)Historial.EncontrarDato(p =>
+            ((Pedido)p).GetId() == idPedido);
 
+        return pedido != null &&
+            pedido.GetEstado() == EstadoPedido.Confirmado;
+    }
+    public bool IniciarCancelacion(string idPedido)
+    {
+        lock (CandadoEstados)
+        {
+            Pedido? pedido = (Pedido?)Historial.EncontrarDato(p =>
+                ((Pedido)p).GetId() == idPedido);
+
+            if (pedido == null ||
+                pedido.GetEstado() != EstadoPedido.Confirmado)
+            {
+                return false;
+            }
+
+            pedido.CambiarEstado(EstadoPedido.Cancelando);
+            Repositorio.Guardar(pedido);
+
+            return true;
+        }
+    }
+    public bool FinalizarCancelacion(string idPedido)
+    {
+        lock (CandadoEstados)
+        {
+            Pedido? pedido = (Pedido?)Historial.EncontrarDato(p =>
+                ((Pedido)p).GetId() == idPedido);
+
+            if (pedido == null ||
+                pedido.GetEstado() != EstadoPedido.Cancelando)
+            {
+                return false;
+            }
+
+            pedido.CambiarEstado(EstadoPedido.Cancelado);
+            Repositorio.Guardar(pedido);
+
+            return true;
+        }
+    }
+    public async Task<bool> CancelarPedidoAsync(string idPedido)
+    {
+        Pedido? pedido = (Pedido?)Historial.EncontrarDato(p =>
+            ((Pedido)p).GetId() == idPedido);
+
+        if (pedido == null)
+        {
+            return false;
+        }
+
+        // Solo los pedidos confirmados pueden iniciar una cancelación.
+        if (pedido.GetEstado() == EstadoPedido.Confirmado)
+        {
+            if (!IniciarCancelacion(idPedido))
+            {
+                return false;
+            }
+        }
+        else if (pedido.GetEstado() != EstadoPedido.Cancelando)
+        {
+            return false;
+        }
+
+        try
+        {
+            // Devolver las unidades a las sedes proveedoras.
+            bool devuelto = await Coordinador.SolicitarReposicion(pedido);
+
+            if (!devuelto)
+            {
+                return false;
+            }
+
+            // Cambiar a Cancelado solo si todas las devoluciones terminaron.
+            return FinalizarCancelacion(idPedido);
+        }
+        catch (Exception)
+        {
+            // Mantener Cancelando para no despachar el pedido.
+            return false;
+        }
+    }
 }

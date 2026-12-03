@@ -1,7 +1,7 @@
-
 using Backend.Models;
 using Backend.Servicios;
 using Backend.Persistencia;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +60,13 @@ builder.Services.AddSingleton(inventarioGlobalService);
 
 inventarioGlobalService.SincronizarInventarioLocal(inventarioService, sede.GetCodigo());
 inventarioService.ConfigurarSincronizacionGlobal(inventarioGlobalService, sede.GetCodigo( ));
+string rutaVentas = Path.Combine(
+    builder.Environment.ContentRootPath,
+    sede.GetRutaDatos(),
+    "ventas.json");
+
+builder.Services.AddSingleton(new VentasJson(rutaVentas));
+builder.Services.AddSingleton<VentasService>();
 
 
 // ── Pedidos, reservas y mensajería (RabbitMQ) ──
@@ -71,12 +78,35 @@ builder.Services.AddSingleton<IBrokerMensajeria, RabbitMqBroker>();
 builder.Services.AddSingleton<RegistroMensajesProcesados>();
 builder.Services.AddSingleton<ServicioSincronizacion>();
 builder.Services.AddSingleton<GestorReservasLocales>();
+builder.Services.AddSingleton<GestorReposiciones>();
 builder.Services.AddSingleton<CoordinadorReservas>();
-builder.Services.AddSingleton<ServicioPedidos>();
 builder.Services.AddSingleton<IRepositorioPedidos, RepositorioPedidosJson>();
+builder.Services.AddSingleton<ServicioPedidos>();
 
-// Temporal hasta que esté el planificador con Dijkstra (Persona 2)
-builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasTemporal>();
+//Servicio de reloj simulado y su servicio en segundo plano
+builder.Services.AddSingleton<RelojSimulado>();
+builder.Services.AddSingleton<AutomatizadorDistribucion>();
+builder.Services.AddHostedService<RelojSegundoPlano>();
+
+
+builder.Services.AddSingleton<ServicioDistribucion>(sp =>
+{
+    IPlanificadorRutas planificador = sp.GetRequiredService<IPlanificadorRutas>();
+
+    IRepositorioPedidos repositorio = sp.GetRequiredService<IRepositorioPedidos>();
+
+    ServicioPedidos servicioPedidos = sp.GetRequiredService<ServicioPedidos>();
+
+    ConfiguracionSede sede = sp.GetRequiredService<ConfiguracionSede>();
+
+    VentasService ventasService = sp.GetRequiredService<VentasService>();
+
+    return new ServicioDistribucion(planificador, repositorio, servicioPedidos, sede.GetCodigo(), sede.GetRutaDatos(), ventasService);
+});
+
+
+// Planificador de rutas real (con grafo y algoritmo de Dijkstra)
+builder.Services.AddSingleton<IPlanificadorRutas, PlanificadorRutasReal>();
 
 // Conecta con RabbitMQ y procesa los mensajes en segundo plano
 builder.Services.AddHostedService<DespachadorMensajes>();
@@ -85,7 +115,7 @@ var app = builder.Build();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
-
 app.MapControllers();
+app.MapGet("/api/sede", () => Results.Ok(new { codigo, nombre }));
 
 app.Run();
