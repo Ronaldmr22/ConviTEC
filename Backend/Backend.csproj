@@ -11,5 +11,10 @@
     <PackageReference Include="RabbitMQ.AMQP.Client" Version="1.5.0" />
     <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="Estructuras/Grafos/vertices.json"
+            Link="vertices.json"
+            CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>
