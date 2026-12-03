@@ -237,18 +237,23 @@ namespace Backend.Servicios
             // Crear una lista enlazada para los pedidos
             // que llevará el vehículo en esta salida.
             pedidosDelVehiculo = new ListaEnlazada();
-
+            lock (servicioPedidos.CandadoEstados)
+            {
             // Obtener la cola de pedidos pendientes.
             Cola pendientes = servicioPedidos.ObtenerPendientes();
-
-            // Seleccionar únicamente los pedidos confirmados.
+            
+            // Seleccionar los pedidos confirmados y también los que quedaron
+            // EnRuta de una salida que no terminó (por ejemplo, si la sede se
+            // reinició a media ruta). Como aquí no hay ninguna salida activa,
+            // un pedido EnRuta solo puede venir de una salida interrumpida.
             for (Nodo? nodo = pendientes.GetHead();
                 nodo != null;
                 nodo = nodo.GetNext())
             {
                 Pedido pedido = (Pedido)nodo.GetData();
 
-                if (pedido.GetEstado() == EstadoPedido.Confirmado)
+                if (pedido.GetEstado() == EstadoPedido.Confirmado ||
+                    pedido.GetEstado() == EstadoPedido.EnRuta)
                 {
                     pedidosDelVehiculo.AgregarDato(pedido);
                 }
@@ -259,6 +264,13 @@ namespace Backend.Servicios
             {
                 Pedido pedido = (Pedido)dato;
 
+                if (pedido.GetEstado() == EstadoPedido.EnRuta)
+                {
+                    Console.WriteLine(
+                        $"[DISTRIBUCION] Pedido {pedido.GetId()} recuperado de una salida interrumpida.");
+                    return;
+                }
+
                 pedido.CambiarEstado(EstadoPedido.EnRuta);
                 repositorio.Guardar(pedido);
 
@@ -267,6 +279,7 @@ namespace Backend.Servicios
             });
 
             salidaActiva = true;
+            }
         }
 
         public void FinalizarSalida()

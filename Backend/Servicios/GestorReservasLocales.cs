@@ -23,6 +23,8 @@ public class GestorReservasLocales
     private readonly object Candado = new object();
     private readonly string codigoSede;
     private readonly string rutaArchivo;
+    private readonly string rutaConfirmadas;
+    private RegistroReservaConfirmadaJson[] reservasConfirmadas = Array.Empty<RegistroReservaConfirmadaJson>();
     private readonly int minutosExpiracion;
     private readonly ILogger<GestorReservasLocales> logger;
 
@@ -39,7 +41,8 @@ public class GestorReservasLocales
         this.logger = logger;
         this.ReservasActivas = new ListaEnlazada();
         this.rutaArchivo = Path.Combine(entorno.ContentRootPath, sede.GetRutaDatos(), "reservas.json");
-
+        this.rutaConfirmadas = Path.Combine(entorno.ContentRootPath, sede.GetRutaDatos(), "reservasConfirmadas.json"); 
+        this.reservasConfirmadas = CargarConfirmadas();
         CargarDesdeArchivo();
     }
 
@@ -113,6 +116,14 @@ public class GestorReservasLocales
     {
         lock (Candado)
         {
+            // Verificar si la reserva ya fue confirmada
+            for (int i = 0; i < reservasConfirmadas.Length; i++)
+            {
+                if (reservasConfirmadas[i].IdReserva == idReserva)
+                {
+                    return !reservasConfirmadas[i].Devuelta;
+                }
+            }
             Reserva? reserva = BuscarActiva(idReserva);
             if (reserva == null)
             {
@@ -122,13 +133,34 @@ public class GestorReservasLocales
 
             try
             {
-                inventario.ConfirmarReserva(reserva.GetCodigoProducto(), reserva.GetCantidad());
+                if (!inventario.ConfirmarReserva(reserva.GetCodigoProducto(), reserva.GetCantidad()))
+                {
+                    return false;
+                }
             }
             catch (Exception error)
             {
                 logger.LogError(error, "Error confirmando la reserva {Id} en el inventario", idReserva);
                 return false;
             }
+            RegistroReservaConfirmadaJson registro = new RegistroReservaConfirmadaJson
+            {
+                IdReserva = reserva.GetId(),
+                IdPedido = reserva.GetIdPedido(),
+                CodigoProducto = reserva.GetCodigoProducto(),
+                Cantidad = reserva.GetCantidad(),
+                SedeSolicitante = reserva.GetSedeSolicitante(),
+                Devuelta = false
+            };
+
+            RegistroReservaConfirmadaJson[] nuevos = new RegistroReservaConfirmadaJson[reservasConfirmadas.Length + 1];
+
+            Array.Copy(reservasConfirmadas, nuevos, reservasConfirmadas.Length);
+
+            nuevos[nuevos.Length - 1] = registro;
+
+            reservasConfirmadas = nuevos;
+            GuardarConfirmadas();
 
             reserva.Confirmar();
             QuitarDeActivas(idReserva);
@@ -225,6 +257,66 @@ public class GestorReservasLocales
     {
         ReservasActivas.EliminarDato(r => ((Reserva)r).GetId() == idReserva);
     }
+    public bool PuedeReponerse(string idReserva, string idPedido, string codigoProducto, int cantidad)
+    {
+        lock (Candado)
+        {
+            for (int i = 0; i < reservasConfirmadas.Length; i++)
+            {
+                RegistroReservaConfirmadaJson registro = reservasConfirmadas[i];
+
+                if (registro.IdReserva == idReserva &&
+                    registro.IdPedido == idPedido &&
+                    registro.CodigoProducto == codigoProducto &&
+                    registro.Cantidad == cantidad &&
+                    !registro.Devuelta)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    public bool ReponerReservaConfirmada(ReponerPedido mensaje)
+    {
+        lock (Candado)
+        {
+            for (int i = 0; i < reservasConfirmadas.Length; i++)
+            {
+                RegistroReservaConfirmadaJson registro = reservasConfirmadas[i];
+
+                if (registro.IdReserva != mensaje.IdReserva)
+                    continue;
+
+                // Comprobar que los datos coincidan.
+                if (registro.IdPedido != mensaje.IdPedido ||
+                    registro.CodigoProducto != mensaje.CodigoProducto ||
+                    registro.Cantidad != mensaje.Cantidad ||
+                    registro.SedeSolicitante != mensaje.GetSedeOrigen())
+                {
+                    return false;
+                }
+                // Si ya fue devuelta, no sumar unidades otra vez.
+                if (registro.Devuelta)
+                    return true;
+
+                bool agregado = inventario.AgregarExistencias(
+                    registro.CodigoProducto,
+                    registro.Cantidad);
+
+                if (!agregado)
+                    return false;
+
+                registro.Devuelta = true;
+                GuardarConfirmadas();
+                return true;
+            }
+            return false;
+        }
+    }
+
 
     // ── Persistencia ──
 
@@ -300,4 +392,53 @@ public class GestorReservasLocales
 
         logger.LogInformation("Reservas activas recuperadas: {Cantidad}", ReservasActivas.GetSize());
     }
+
+    private RegistroReservaConfirmadaJson[] CargarConfirmadas()
+    {
+        if (!File.Exists(rutaConfirmadas))
+        {
+            return Array.Empty<RegistroReservaConfirmadaJson>();
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<RegistroReservaConfirmadaJson[]>(
+                File.ReadAllText(rutaConfirmadas))
+                ?? Array.Empty<RegistroReservaConfirmadaJson>();
+        }
+        catch (JsonException error)
+        {
+            logger.LogError(
+                error,
+                "Error leyendo las reservas confirmadas: {Ruta}",
+                rutaConfirmadas);
+
+            throw new InvalidOperationException(
+                "No se puede recuperar el registro de reservas confirmadas.",
+                error);
+        }
+    }
+
+    private void GuardarConfirmadas()
+    {
+        string? carpeta = Path.GetDirectoryName(rutaConfirmadas);
+
+        if (!string.IsNullOrEmpty(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        string temporal = rutaConfirmadas + ".tmp";
+
+        string json = JsonSerializer.Serialize(
+            reservasConfirmadas,
+            new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+        File.WriteAllText(temporal, json);
+        File.Move(temporal, rutaConfirmadas, true);
+    }
+
 }
