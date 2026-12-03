@@ -1,0 +1,20 @@
+{
+  "nodos": 13,
+  "aristas": [
+    { "origen": 0,  "destino": 1,  "peso": 45 },
+    { "origen": 2,  "destino": 3,  "peso": 49 },
+    { "origen": 2,  "destino": 4,  "peso": 105 },
+    { "origen": 2,  "destino": 5,  "peso": 15 },
+    { "origen": 3,  "destino": 4,  "peso": 40 },
+    { "origen": 2,  "destino": 6,  "peso": 20 },
+    { "origen": 6,  "destino": 8,  "peso": 70 },
+    { "origen": 8,  "destino": 11, "peso": 35 },
+    { "origen": 11, "destino": 12, "peso": 60 },
+    { "origen": 12, "destino": 9,  "peso": 130 },
+    { "origen": 9,  "destino": 10, "peso": 20 },
+    { "origen": 7,  "destino": 10, "peso": 40 },
+    { "origen": 6,  "destino": 7,  "peso": 41 },
+    { "origen": 9,  "destino": 8,  "peso": 90 },
+    { "origen": 5,  "destino": 6,  "peso": 35 }
+  ]
+}

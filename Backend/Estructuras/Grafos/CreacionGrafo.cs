@@ -4,23 +4,8 @@ namespace GrafoConMatriz
     {
         public static Grafo CrearGrafo()
         {
-            Grafo convitec = new Grafo(13);
-
-            convitec.AdicionarArista(0, 1, 45);
-            convitec.AdicionarArista(2, 3, 49);
-            convitec.AdicionarArista(2, 4, 105);
-            convitec.AdicionarArista(2, 5, 15);
-            convitec.AdicionarArista(3, 4, 40);
-            convitec.AdicionarArista(2, 6, 20);
-            convitec.AdicionarArista(6, 8, 70);
-            convitec.AdicionarArista(8, 11, 35);
-            convitec.AdicionarArista(11, 12, 60);
-            convitec.AdicionarArista(12, 9, 130);
-            convitec.AdicionarArista(9, 10, 20);
-            convitec.AdicionarArista(7, 10, 40);
-            convitec.AdicionarArista(6, 7, 41);
-            convitec.AdicionarArista(9, 8, 90);
-            convitec.AdicionarArista(5, 6, 35);
+            string ruta = Path.Combine(AppContext.BaseDirectory, "vertices.json");
+            Grafo convitec = Grafo.CargarDesdeJson(ruta);
 
             return convitec;
         }
